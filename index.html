@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Federal Contractor Check</title>
+<style>
+:root {
+  --bg: #090b10;
+  --surface: #121722;
+  --surface2: #1a2230;
+  --border: #2a3445;
+  --text: #e8edf5;
+  --muted: #9aa7b8;
+  --accent: #7dd3fc;
+  --accent2: #38bdf8;
+  --gold: #fbbf24;
+  --green: #34d399;
+  --danger: #fb7185;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: radial-gradient(circle at top, #111c2e 0, var(--bg) 420px);
+  color: var(--text);
+  line-height: 1.5;
+}
+.container { max-width: 1040px; margin: 0 auto; padding: 24px; }
+header { padding: 28px 0 18px; }
+h1 { margin: 0; font-size: clamp(2rem, 5vw, 3.4rem); letter-spacing: -0.04em; }
+h1 span { color: var(--accent); }
+.subtitle { color: var(--muted); max-width: 760px; font-size: 1.05rem; margin-top: 8px; }
+.stats {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px; margin: 24px 0;
+}
+.stat {
+  background: rgba(18, 23, 34, 0.88); border: 1px solid var(--border);
+  border-radius: 14px; padding: 16px;
+}
+.stat-value { font-size: 1.65rem; font-weight: 800; color: var(--accent); }
+.stat-label { color: var(--muted); font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; }
+.card {
+  background: rgba(18, 23, 34, 0.92); border: 1px solid var(--border);
+  border-radius: 16px; padding: 18px; margin: 16px 0;
+}
+.search-row { display: flex; gap: 10px; }
+input {
+  flex: 1; background: var(--surface2); border: 1px solid var(--border);
+  color: var(--text); border-radius: 12px; padding: 14px 16px; font-size: 1rem;
+  outline: none;
+}
+input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(125, 211, 252, .12); }
+button {
+  background: var(--accent); color: #061018; border: 0; border-radius: 12px;
+  padding: 0 20px; font-weight: 800; cursor: pointer; font-size: .95rem;
+}
+button:hover { background: var(--accent2); }
+.hint { color: var(--muted); font-size: .9rem; margin-top: 10px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; }
+.tab {
+  border: 1px solid var(--border); border-radius: 999px; padding: 8px 12px;
+  color: var(--muted); cursor: pointer; font-size: .9rem;
+}
+.tab.active { color: #061018; background: var(--accent); border-color: var(--accent); font-weight: 800; }
+.result {
+  border: 1px solid var(--border); background: rgba(26, 34, 48, .72);
+  border-radius: 12px; padding: 14px; margin: 10px 0; cursor: pointer;
+}
+.result:hover { border-color: var(--accent); }
+.result-head { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; }
+.result-name { font-weight: 800; font-size: 1.05rem; }
+.result-money { color: var(--gold); font-weight: 900; white-space: nowrap; }
+.result-meta { color: var(--muted); font-size: .88rem; margin-top: 5px; }
+.badge { display: inline-block; border-radius: 999px; padding: 3px 8px; background: var(--surface); color: var(--muted); font-size: .75rem; margin-right: 4px; }
+.badge.detail { color: var(--green); }
+.notice { border-left: 4px solid var(--gold); padding-left: 12px; color: var(--muted); }
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+h2, h3 { margin-top: 0; }
+h3 { color: var(--accent); font-size: .95rem; text-transform: uppercase; letter-spacing: .06em; }
+.list-row { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid rgba(42,52,69,.7); }
+.list-row:last-child { border-bottom: 0; }
+.list-name { overflow-wrap: anywhere; }
+.list-money { color: var(--gold); font-weight: 800; white-space: nowrap; }
+.award {
+  border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin: 10px 0;
+  background: rgba(9, 11, 16, .35);
+}
+.award-title { font-weight: 800; }
+.award-desc { color: var(--muted); font-size: .9rem; margin-top: 6px; }
+.overlay {
+  display: none; position: fixed; inset: 0; background: rgba(0,0,0,.82); z-index: 50;
+  overflow-y: auto; padding: 22px;
+}
+.overlay.active { display: block; }
+.modal { max-width: 940px; margin: 24px auto; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 22px; }
+.close { float: right; color: var(--muted); font-size: 1.8rem; cursor: pointer; line-height: 1; padding: 4px 8px; }
+.close:hover { color: var(--text); }
+.loading, .empty { color: var(--muted); text-align: center; padding: 32px; }
+footer { color: var(--muted); font-size: .85rem; border-top: 1px solid var(--border); margin-top: 44px; padding-top: 20px; }
+a { color: var(--accent); }
+@media (max-width: 640px) {
+  .container { padding: 16px; }
+  .search-row { flex-direction: column; }
+  button { padding: 12px; }
+  .result-head { flex-direction: column; gap: 4px; }
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>Federal <span>Contractor</span> Check</h1>
+    <div class="subtitle">Search major federal contractors and see who receives public contract dollars, which agencies award them, what industries the contracts cover, and the largest awards behind the totals.</div>
+  </header>
+
+  <section class="stats" id="stats"></section>
+
+  <section class="card">
+    <div class="search-row">
+      <input id="searchInput" placeholder="Search contractors: Lockheed, Humana, Boeing, Deloitte…" autocomplete="off">
+      <button id="searchBtn">Search</button>
+    </div>
+    <div class="hint">FY2025 procurement contract obligations from USAspending.gov. This is a static snapshot of top recipients, not a live API search.</div>
+    <div class="tabs">
+      <div class="tab active" data-mode="top">Top contractors</div>
+      <div class="tab" data-mode="search">Search results</div>
+      <div class="tab" data-mode="method">Methodology</div>
+    </div>
+  </section>
+
+  <section id="content" class="card"><div class="loading">Loading federal spending data…</div></section>
+
+  <footer>
+    Data source: <a href="https://api.usaspending.gov/" target="_blank" rel="noopener">USAspending.gov API</a>.
+    This tool is independent and uses public federal data. Amounts are obligations for contract award types A/B/C/D in the selected fiscal year.
+  </footer>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <span class="close" id="close">×</span>
+    <div id="detail"><div class="loading">Loading profile…</div></div>
+  </div>
+</div>
+
+<script>
+let meta = null;
+let allRecords = [];
+let topRecords = [];
+let mode = 'top';
+const detailCache = new Map();
+
+const fmtMoney = (n) => {
+  if (n >= 1e9) return '$' + (n / 1e9).toFixed(n >= 10e9 ? 1 : 2) + 'B';
+  if (n >= 1e6) return '$' + (n / 1e6).toFixed(n >= 10e6 ? 1 : 2) + 'M';
+  return '$' + Math.round(n).toLocaleString();
+};
+const fmtInt = (n) => Math.round(n).toLocaleString();
+const clean = (s) => (s || '').toString().toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').trim();
+const escapeHtml = (s) => (s || '').toString().replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+async function loadJson(path) {
+  const response = await fetch(path);
+  if (!response.ok) throw new Error(`Failed to load ${path}`);
+  return response.json();
+}
+
+async function init() {
+  [meta, topRecords, allRecords] = await Promise.all([
+    loadJson('data/meta.json'),
+    loadJson('data/top.json'),
+    loadJson('data/search/_all.json')
+  ]);
+  renderStats();
+  renderTop();
+}
+
+function renderStats() {
+  document.getElementById('stats').innerHTML = `
+    <div class="stat"><div class="stat-value">FY${meta.fiscal_year}</div><div class="stat-label">Federal fiscal year</div></div>
+    <div class="stat"><div class="stat-value">${fmtInt(meta.contractor_profiles)}</div><div class="stat-label">Contractor profiles indexed</div></div>
+    <div class="stat"><div class="stat-value">${fmtMoney(meta.indexed_obligations)}</div><div class="stat-label">Obligations in index</div></div>
+    <div class="stat"><div class="stat-value">${fmtInt(meta.detailed_profiles)}</div><div class="stat-label">Detailed profiles</div></div>
+  `;
+}
+
+function setMode(nextMode) {
+  mode = nextMode;
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.mode === mode));
+  if (mode === 'top') renderTop();
+  if (mode === 'search') renderSearch();
+  if (mode === 'method') renderMethod();
+}
+
+function recordCard(record) {
+  return `
+    <div class="result" data-id="${record.id}">
+      <div class="result-head">
+        <div>
+          <div class="result-name">#${record.rank} ${escapeHtml(record.name)}</div>
+          <div class="result-meta">
+            ${(record.aliases || []).slice(1, 4).map(a => `<span class="badge">${escapeHtml(a)}</span>`).join('')}
+            ${record.has_detail ? '<span class="badge detail">detailed profile</span>' : '<span class="badge">summary only</span>'}
+          </div>
+        </div>
+        <div class="result-money">${fmtMoney(record.amount)}</div>
+      </div>
+    </div>
+  `;
+}
+
+function attachRecordClicks() {
+  document.querySelectorAll('.result[data-id]').forEach(el => {
+    el.addEventListener('click', () => showDetail(el.dataset.id));
+  });
+}
+
+function renderTop() {
+  const content = document.getElementById('content');
+  content.innerHTML = `<h2>Top FY${meta.fiscal_year} federal contractors</h2><div class="notice">Click a contractor for agency, industry, product/service, and top-award breakdowns where detailed profiles are available.</div>${topRecords.map(recordCard).join('')}`;
+  attachRecordClicks();
+}
+
+function renderSearch() {
+  const q = clean(document.getElementById('searchInput').value);
+  const content = document.getElementById('content');
+  if (!q) {
+    content.innerHTML = '<div class="empty">Enter a contractor name above.</div>';
+    return;
+  }
+  const parts = q.split(/\s+/).filter(Boolean);
+  const matches = allRecords.filter(r => {
+    const hay = clean([r.name, ...(r.aliases || [])].join(' '));
+    return parts.every(p => hay.includes(p));
+  }).slice(0, 80);
+  content.innerHTML = `<h2>Search results</h2><div class="hint">${matches.length} matches for “${escapeHtml(document.getElementById('searchInput').value)}”</div>` +
+    (matches.length ? matches.map(recordCard).join('') : '<div class="empty">No indexed contractors matched that search.</div>');
+  attachRecordClicks();
+}
+
+function renderMethod() {
+  document.getElementById('content').innerHTML = `
+    <h2>Methodology</h2>
+    <div class="grid-2">
+      <div>
+        <h3>What this includes</h3>
+        <p>Top procurement contract recipients from USAspending.gov for FY${meta.fiscal_year} (${meta.period.start} to ${meta.period.end}). The pipeline filters to contract award type codes A, B, C, and D, then groups recipient rows by normalized recipient name.</p>
+        <p>Detailed profiles use USAspending category and award search endpoints to show awarding agencies, NAICS industries, product/service codes, and largest awards for the contractor name.</p>
+      </div>
+      <div>
+        <h3>What this is not</h3>
+        <p>Not a complete all-time federal spending database. Not legal or financial advice. Not an allegation of wrongdoing. Large federal contracts can be ordinary public procurement; the point is visibility.</p>
+        <p>Some broad corporate families appear as multiple recipient rows in USAspending. Grouping reduces obvious duplication, but subsidiaries and similarly named entities may still appear separately or be included in text-search details.</p>
+      </div>
+    </div>
+    <h3>Data source</h3>
+    <p><a href="https://api.usaspending.gov/" target="_blank" rel="noopener">USAspending.gov API</a>. Generated ${escapeHtml(meta.generated_at)}.</p>
+    <h3>Top agencies represented in detailed profiles</h3>
+    ${listRows(meta.top_agencies_from_details || [])}
+    <h3>Top industries represented in detailed profiles</h3>
+    ${listRows(meta.top_industries_from_details || [])}
+  `;
+}
+
+function listRows(items) {
+  if (!items.length) return '<div class="empty">No data.</div>';
+  return items.map(item => `<div class="list-row"><div class="list-name">${escapeHtml(item.name || 'Unknown')}${item.code ? ` <span class="badge">${escapeHtml(item.code)}</span>` : ''}</div><div class="list-money">${fmtMoney(item.amount || 0)}</div></div>`).join('');
+}
+
+async function showDetail(id) {
+  document.getElementById('overlay').classList.add('active');
+  document.getElementById('detail').innerHTML = '<div class="loading">Loading profile…</div>';
+  try {
+    const detail = await loadDetail(id);
+    renderDetail(detail);
+  } catch (err) {
+    const record = allRecords.find(r => r.id === id);
+    document.getElementById('detail').innerHTML = `
+      <h2>${escapeHtml(record?.name || 'Contractor')}</h2>
+      <p class="notice">Detailed profile is not included for this contractor in the static snapshot.</p>
+      ${record ? `<div class="stat"><div class="stat-value">${fmtMoney(record.amount)}</div><div class="stat-label">FY${meta.fiscal_year} indexed obligations</div></div>` : ''}
+    `;
+  }
+}
+
+async function loadDetail(id) {
+  if (detailCache.has(id)) return detailCache.get(id);
+  const shard = id.slice(0, 2);
+  const data = await loadJson(`data/details/${shard}.json`);
+  Object.entries(data).forEach(([key, value]) => detailCache.set(key, value));
+  if (!detailCache.has(id)) throw new Error('No detail');
+  return detailCache.get(id);
+}
+
+function renderDetail(d) {
+  document.getElementById('detail').innerHTML = `
+    <h2>#${d.rank} ${escapeHtml(d.name)}</h2>
+    <div class="stats">
+      <div class="stat"><div class="stat-value">${fmtMoney(d.amount)}</div><div class="stat-label">FY${meta.fiscal_year} obligations in index</div></div>
+      <div class="stat"><div class="stat-value">${fmtInt(d.recipient_rows)}</div><div class="stat-label">Recipient rows grouped</div></div>
+      <div class="stat"><div class="stat-value">${fmtInt((d.ueis || []).length)}</div><div class="stat-label">UEIs shown</div></div>
+    </div>
+    <div class="hint">${escapeHtml(d.detail_note || '')}</div>
+    <div class="grid-2">
+      <div class="card"><h3>Awarding agencies</h3>${listRows(d.agencies || [])}</div>
+      <div class="card"><h3>Industries (NAICS)</h3>${listRows(d.industries || [])}</div>
+    </div>
+    <div class="card"><h3>Products and services (PSC)</h3>${listRows(d.products_services || [])}</div>
+    <div class="card"><h3>Largest awards returned by USAspending</h3>${awardList(d.top_awards || [])}</div>
+    <div class="card"><h3>Known names / identifiers</h3>
+      <p>${(d.aliases || []).map(a => `<span class="badge">${escapeHtml(a)}</span>`).join(' ')}</p>
+      <p class="hint">UEI: ${(d.ueis || []).map(escapeHtml).join(', ') || 'not shown'}<br>DUNS/code: ${(d.duns_codes || []).map(escapeHtml).join(', ') || 'not shown'}</p>
+    </div>
+  `;
+}
+
+function awardList(awards) {
+  if (!awards.length) return '<div class="empty">No awards returned.</div>';
+  return awards.map(a => `
+    <div class="award">
+      <div class="award-title">${escapeHtml(a.award_id || 'Award')} <span class="list-money">${fmtMoney(a.amount || 0)}</span></div>
+      <div class="result-meta">${escapeHtml(a.agency || '')}${a.sub_agency ? ' / ' + escapeHtml(a.sub_agency) : ''} · ${escapeHtml(a.start_date || '')} to ${escapeHtml(a.end_date || '')}</div>
+      <div class="award-desc">${escapeHtml(a.description || '')}</div>
+      <div class="result-meta">${a.naics?.description ? 'NAICS: ' + escapeHtml(a.naics.description) : ''}${a.psc?.description ? ' · PSC: ' + escapeHtml(a.psc.description) : ''}</div>
+    </div>
+  `).join('');
+}
+
+document.querySelectorAll('.tab').forEach(tab => tab.addEventListener('click', () => setMode(tab.dataset.mode)));
+document.getElementById('searchBtn').addEventListener('click', () => setMode('search'));
+document.getElementById('searchInput').addEventListener('keydown', e => { if (e.key === 'Enter') setMode('search'); });
+document.getElementById('searchInput').addEventListener('input', () => { if (mode === 'search') renderSearch(); });
+document.getElementById('close').addEventListener('click', () => document.getElementById('overlay').classList.remove('active'));
+document.getElementById('overlay').addEventListener('click', e => { if (e.target.id === 'overlay') e.currentTarget.classList.remove('active'); });
+
+init().catch(err => {
+  document.getElementById('content').innerHTML = `<div class="empty">Failed to load data: ${escapeHtml(err.message)}</div>`;
+});
+</script>
+</body>
+</html>
